@@ -1,0 +1,148 @@
+/* Starlog — hand-drawn chart UI. Five colours only: ink, parchment, amber,
+   teal, rust. No gradients, no glows, no Inter. Titles Georgia serif, numbers
+   and log in ui-monospace. 4px spacing grid, 2px corners. */
+:root {
+  --ink: #0b1220;
+  --ink-2: #111a2c;
+  --parchment: #e9d9a6;
+  --parchment-dim: rgba(233, 217, 166, 0.62);
+  --amber: #e8b84b;
+  --teal: #4fb3a9;
+  --rust: #c65d3b;
+  --line: rgba(233, 217, 166, 0.28);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--ink);
+  color: var(--parchment);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+}
+button {
+  font-family: Georgia, serif;
+  font-size: 14px;
+  background: transparent;
+  color: var(--parchment);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--ink-2); border-color: var(--amber); color: var(--amber); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: var(--amber); color: var(--ink); border-color: var(--amber); font-weight: bold; }
+button.primary:hover:not(:disabled) { background: #f0c65e; color: var(--ink); }
+.hidden { display: none !important; }
+
+#app { display: flex; flex-direction: column; height: 100vh; min-height: 640px; }
+#topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; height: 48px; flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.brand-title { font-size: 19px; font-weight: bold; letter-spacing: 2px; color: var(--amber); }
+.brand-sub { margin-left: 12px; font-size: 12px; color: var(--parchment-dim); font-family: ui-monospace, monospace; }
+.top-mid { font-family: ui-monospace, monospace; font-size: 14px; }
+.top-mid .sep { margin: 0 10px; color: var(--parchment-dim); }
+.top-right { display: flex; align-items: center; gap: 12px; font-family: ui-monospace, monospace; font-size: 14px; }
+#btn-mute { padding: 4px 10px; font-size: 12px; }
+
+#layout { display: flex; flex: 1; min-height: 0; }
+#ledger {
+  width: 208px; flex: none; padding: 16px 14px;
+  border-right: 1px solid var(--line); overflow-y: auto;
+}
+#ledger h2, #logpanel h2 { font-size: 15px; letter-spacing: 2px; margin: 0 0 12px; color: var(--amber); }
+#ledger h3 { font-size: 13px; letter-spacing: 2px; margin: 20px 0 8px; color: var(--parchment-dim); }
+.gauge { margin-bottom: 14px; }
+.gauge label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.gauge label span { font-family: ui-monospace, monospace; }
+.bar { height: 10px; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.fill { height: 100%; transition: width 0.2s; }
+.fill.fuel { background: var(--amber); width: 100%; }
+.fill.hull { background: var(--teal); width: 100%; }
+.fill.mine { background: var(--teal); width: 0; }
+.fill.low { background: var(--rust); }
+#cargo-list, #card-rows, .station-rows { list-style: none; margin: 0; padding: 0; font-family: ui-monospace, monospace; font-size: 13px; }
+#cargo-list li, #card-rows li, .station-rows li {
+  display: flex; justify-content: space-between; padding: 5px 0;
+  border-bottom: 1px dashed rgba(233, 217, 166, 0.18);
+}
+#cargo-list li span, #card-rows li span, .station-rows li span { color: var(--parchment-dim); }
+#cargo-list li b, #card-rows li b, .station-rows li b { color: var(--parchment); font-weight: normal; }
+.ledger-note { font-size: 12px; line-height: 1.7; color: var(--parchment-dim); margin-top: 20px; }
+
+#chart-wrap { flex: 1; position: relative; min-width: 0; background: var(--ink); }
+#chart-canvas { display: block; }
+#message {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  background: var(--ink-2); border: 1px solid var(--amber); color: var(--amber);
+  padding: 7px 14px; font-size: 13px; border-radius: 2px; white-space: nowrap;
+  max-width: 92%; overflow: hidden; text-overflow: ellipsis; z-index: 5;
+}
+#mine-progress {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  width: 260px; background: var(--ink-2); border: 1px solid var(--teal);
+  padding: 8px 12px; font-size: 13px; border-radius: 2px; z-index: 5;
+}
+#mine-progress .bar { margin-top: 6px; }
+#planet-card {
+  position: absolute; top: 12px; right: 12px; width: 248px;
+  background: var(--ink); border: 1px solid var(--line);
+  border-radius: 2px; padding: 12px 14px; z-index: 4;
+}
+#planet-card h2 { margin: 0; font-size: 16px; color: var(--amber); letter-spacing: 1px; }
+.card-type { margin: 4px 0 8px; font-size: 12px; color: var(--parchment-dim); font-family: ui-monospace, monospace; }
+.card-note { font-size: 13px; line-height: 1.6; margin: 10px 0 0; font-style: italic; color: var(--parchment); }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(11, 18, 32, 0.92);
+}
+.panel {
+  width: 520px; max-width: 92%; max-height: 92%; overflow-y: auto;
+  background: var(--ink); border: 1px solid var(--amber);
+  padding: 28px 32px; border-radius: 2px; text-align: left;
+}
+.panel .kicker { font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: 3px; color: var(--amber); margin: 0 0 8px; }
+.panel h1 { font-size: 30px; margin: 0 0 12px; letter-spacing: 2px; }
+.panel .lede { font-size: 16px; line-height: 1.7; margin: 0 0 14px; }
+.panel .rules { font-size: 14px; line-height: 1.8; color: var(--parchment-dim); margin: 0 0 20px; }
+.panel button { display: block; width: 100%; margin-top: 10px; padding: 10px; }
+.panel .stats { font-family: ui-monospace, monospace; font-size: 13px; color: var(--teal); }
+.panel h3 { font-size: 13px; letter-spacing: 2px; color: var(--parchment-dim); margin: 18px 0 4px; }
+#help-box { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; font-size: 13px; line-height: 1.8; color: var(--parchment-dim); }
+#help-box p { margin: 0 0 6px; }
+
+#logpanel { width: 300px; flex: none; padding: 16px 14px; border-left: 1px solid var(--line); overflow-y: auto; }
+#log-count { font-family: ui-monospace, monospace; font-size: 12px; color: var(--parchment-dim); letter-spacing: 0; }
+#log-list { list-style: none; margin: 0; padding: 0; }
+#log-list li { padding: 10px 0; border-bottom: 1px dashed rgba(233, 217, 166, 0.18); }
+#log-list li:first-child { border-left: 3px solid var(--amber); padding-left: 10px; }
+.log-sol { display: block; font-family: ui-monospace, monospace; font-size: 11px; color: var(--teal); margin-bottom: 3px; }
+.kind-danger .log-sol { color: var(--rust); }
+.kind-discovery .log-sol { color: var(--amber); }
+.log-text { font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.65; }
+
+#actionbar {
+  display: flex; align-items: center; gap: 10px;
+  height: 56px; flex: none; padding: 0 16px; border-top: 1px solid var(--line);
+}
+#actionbar .hint { margin-left: 8px; font-size: 13px; color: var(--parchment-dim); }
+
+/* 375px: panels stack, chart stays full width, buttons stay tappable. */
+@media (max-width: 700px) {
+  #layout { flex-direction: column; overflow-y: auto; }
+  #ledger { width: 100%; border-right: none; border-bottom: 1px solid var(--line); padding: 10px 14px; }
+  #ledger .ledger-note { display: none; }
+  #chart-wrap { min-height: 420px; flex: none; }
+  #logpanel { width: 100%; border-left: none; border-top: 1px solid var(--line); max-height: 260px; }
+  #planet-card { width: 200px; }
+  .brand-sub { display: none; }
+  .top-mid .sep { margin: 0 5px; }
+  #app { height: auto; min-height: 100vh; }
+  #actionbar { flex-wrap: wrap; height: auto; padding: 10px 14px; }
+  button { min-height: 44px; }
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星图手记 STARLOG — 深空勘测员手记</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="brand-title">星图手记</span><span class="brand-sub">STARLOG · 勘测船 鹞鹰号 KESTREL</span></div>
+    <div class="top-mid"><span id="hud-sol">Sol 1</span><span class="sep">·</span><span id="hud-chart">星图 0/8</span></div>
+    <div class="top-right"><span id="hud-credits">30 信用点</span><button id="btn-mute" type="button">音效：开</button></div>
+  </header>
+
+  <main id="layout">
+    <aside id="ledger" aria-label="船况登记簿">
+      <h2>船况登记簿</h2>
+      <div class="gauge"><label>燃料 <span id="fuel-num">120 / 120</span></label><div class="bar"><div id="fuel-bar" class="fill fuel"></div></div></div>
+      <div class="gauge"><label>船体 <span id="hull-num">100 / 100</span></label><div class="bar"><div id="hull-bar" class="fill hull"></div></div></div>
+      <h3>货舱</h3>
+      <ul id="cargo-list"></ul>
+      <p class="ledger-note">WASD / 方向键：推进转向<br>S：减速 · E：扫描 · F：登陆采集<br>Q：停靠 · P：暂停 · M：音效</p>
+    </aside>
+
+    <section id="chart-wrap">
+      <canvas id="chart-canvas"></canvas>
+      <div id="message" class="hidden"></div>
+      <div id="mine-progress" class="hidden"><span>登陆采集中……</span><div class="bar"><div id="mine-fill" class="fill mine"></div></div></div>
+      <div id="planet-card" class="hidden">
+        <h2 id="card-name">—</h2>
+        <p id="card-type" class="card-type">—</p>
+        <ul id="card-rows"></ul>
+        <p id="card-note" class="card-note"></p>
+      </div>
+
+      <div id="screen-title" class="overlay">
+        <div class="panel">
+          <p class="kicker">深空勘测 · STARLOG</p>
+          <h1>星图手记</h1>
+          <p class="lede">长庚星域有八颗星球，没有一张完整的星图。<br>你是鹞鹰号唯一的勘测员，带一本手记去把它们写下来。</p>
+          <p class="rules">开船去星球附近，按 E 扫描，按 F 登陆采集。<br>矿物卖给灯塔站换信用点，加油、修船、升级。<br>绘完 8 颗星球、写满 12 条手记，星图就完成了。<br>燃料耗尽会漂流，船体归零会解体，小行星带和太阳风暴都不长眼。</p>
+          <button id="btn-start" type="button" class="primary">启程勘测</button>
+          <button id="btn-help" type="button">怎么玩</button>
+          <div id="help-box" class="hidden">
+            <p>W / ↑：推进（烧燃料）&nbsp; A D / ← →：转向 &nbsp; S / ↓：减速</p>
+            <p>E：扫描最近的星球（2 燃料）&nbsp; F：登陆采集（5 秒，4 燃料）</p>
+            <p>靠近灯塔站按 Q 停靠：加油、修船、卖矿、升级。异象（◆ ?）靠近会自动记录，赏金 15 信用点。</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="screen-pause" class="overlay hidden">
+        <div class="panel">
+          <h1>暂停</h1>
+          <p class="lede">星图摊在桌上，茶还热着。</p>
+          <button id="btn-resume" type="button" class="primary">继续勘测</button>
+          <button id="btn-restart-pause" type="button">重新开始</button>
+        </div>
+      </div>
+
+      <div id="screen-docked" class="overlay hidden">
+        <div class="panel station">
+          <p class="kicker">BEACON · 灯塔站</p>
+          <h1>灯塔站补给</h1>
+          <ul class="station-rows">
+            <li><span>燃料</span><b id="st-fuel">—</b></li>
+            <li><span>船体</span><b id="st-hull">—</b></li>
+            <li><span>信用点</span><b id="st-credits">—</b></li>
+          </ul>
+          <button id="btn-refuel" type="button" data-label="加满燃料">加满燃料</button>
+          <button id="btn-repair" type="button" data-label="修理船体">修理船体</button>
+          <button id="btn-sell" type="button" data-label="出售全部矿物">出售全部矿物</button>
+          <h3>升级</h3>
+          <button id="btn-up-tank" type="button" data-label="副油箱（40 信用点）· 燃料上限 +50">副油箱（40 信用点）· 燃料上限 +50</button>
+          <button id="btn-up-scanner" type="button" data-label="长程扫描仪（30 信用点）· 扫描距离 +90">长程扫描仪（30 信用点）· 扫描距离 +90</button>
+          <button id="btn-up-plating" type="button" data-label="加固船体（35 信用点）· 船体上限 +40">加固船体（35 信用点）· 船体上限 +40</button>
+          <button id="btn-undock" type="button" class="primary">离站继续勘测</button>
+        </div>
+      </div>
+
+      <div id="screen-victory" class="overlay hidden">
+        <div class="panel">
+          <p class="kicker">星图完成 · CHART COMPLETE</p>
+          <h1>长庚星域有了名字</h1>
+          <p class="lede">八颗星球，十二段手记。这张星图以后会印在每一艘出港的船上，角落里写着你的名字。</p>
+          <p id="victory-stats" class="stats"></p>
+          <button id="btn-restart-win" type="button" class="primary">再绘一张星图</button>
+        </div>
+      </div>
+
+      <div id="screen-gameover" class="overlay hidden">
+        <div class="panel">
+          <p class="kicker">任务结束 · END OF LOG</p>
+          <h1>手记停在了这一页</h1>
+          <p id="gameover-reason" class="lede"></p>
+          <p id="gameover-stats" class="stats"></p>
+          <button id="btn-restart-over" type="button" class="primary">再飞一次</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="logpanel" aria-label="船长手记">
+      <h2>船长手记 <span id="log-count">1 条</span></h2>
+      <ol id="log-list"></ol>
+    </aside>
+  </main>
+
+  <footer id="actionbar">
+    <button id="btn-scan" type="button">扫描 [E]</button>
+    <button id="btn-mine" type="button">登陆采集 [F]</button>
+    <button id="btn-dock" type="button" class="hidden">停靠灯塔站 [Q]</button>
+    <span class="hint">飞到星球附近再扫描；先扫描，后采集；燃料见底就回灯塔站。</span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

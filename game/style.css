@@ -45,6 +45,11 @@ button.primary:hover:not(:disabled) { background: #f0c65e; color: var(--ink); }
 .brand-sub { margin-left: 12px; font-size: 12px; color: var(--parchment-dim); font-family: ui-monospace, monospace; }
 .top-mid { font-family: ui-monospace, monospace; font-size: 14px; }
 .top-mid .sep { margin: 0 10px; color: var(--parchment-dim); }
+#hud-chart { display: inline-flex; align-items: center; gap: 8px; }
+#hud-chart .ribbon-whale { width: 24px; height: 16px; flex: none; }
+#hud-chart .ribbon-thread { width: 146px; height: 16px; flex: none; }
+.whale-mark { display: block; width: 120px; height: 44px; margin-bottom: 10px; }
+.whale-mark.small { width: 84px; height: 31px; margin-bottom: 6px; }
 .top-right { display: flex; align-items: center; gap: 12px; font-family: ui-monospace, monospace; font-size: 14px; }
 #btn-mute { padding: 4px 10px; font-size: 12px; }
 
@@ -76,10 +81,10 @@ button.primary:hover:not(:disabled) { background: #f0c65e; color: var(--ink); }
 #chart-wrap { flex: 1; position: relative; min-width: 0; background: var(--ink); }
 #chart-canvas { display: block; }
 #message {
-  position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  position: absolute; left: 12px; top: 12px;
   background: var(--ink-2); border: 1px solid var(--amber); color: var(--amber);
   padding: 7px 14px; font-size: 13px; border-radius: 2px; white-space: nowrap;
-  max-width: 92%; overflow: hidden; text-overflow: ellipsis; z-index: 5;
+  max-width: 60%; overflow: hidden; text-overflow: ellipsis; z-index: 5;
 }
 #mine-progress {
   position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);

@@ -7,7 +7,7 @@ import { createShip, stepShip, scanRange, nearestPlanet, nearestAnomaly, nearSta
 import { createLog, addLog } from './log.js';
 import { refuel, repair, sellAll, buyUpgrade, refuelCost, repairCost, sellValue } from './economy.js';
 import { createInput, attachInput, wasPressed, clearPressed } from './input.js';
-import { drawChart } from './render.js';
+import { drawChart, whaleEye, WHALE } from './render.js';
 import * as audio from './audio.js';
 import { hashSeed } from './random.js';
 import { stageShot } from './shots.js';
@@ -42,6 +42,8 @@ export function createGame(seed) {
     overReason: '',
     won: false,
     docked: false,
+    whaleSpotted: false,
+    whale: { x: 1800 + 520, y: 2650 },
   };
 }
 
@@ -131,6 +133,34 @@ function finishMining(game) {
   checkWin(game);
 }
 
+function updateWhale(game, dt) {
+  const a = game.time * 0.05;
+  const tx = game.ship.x + Math.cos(a) * WHALE.followRadius;
+  const ty = game.ship.y + Math.sin(a) * WHALE.followRadius;
+  const dx = tx - game.whale.x;
+  const dy = ty - game.whale.y;
+  const d = Math.hypot(dx, dy);
+  const step = Math.min(d, WHALE.followSpeed * dt);
+  if (d > 0) {
+    game.whale.x += (dx / d) * step;
+    game.whale.y += (dy / d) * step;
+  }
+}
+
+function checkWhale(game) {
+  if (game.whaleSpotted) return;
+  const eye = whaleEye(game, game.time);
+  const d = Math.hypot(game.ship.x - eye.x, game.ship.y - eye.y);
+  if (d < WHALE.eyeRadius) {
+    game.whaleSpotted = true;
+    addLog(game.log, solOf(game), '星鲸目击：金色的星座鲸从船舷下游过，眼睛像一颗亮星。它看了鹞鹰号一眼，又游回深空。', 'discovery');
+    game.ship.credits += WHALE.bonusCredits;
+    audio.discoverySound();
+    showMessage(game, `目击星鲸：金色星座鲸，赏金 +${WHALE.bonusCredits} 信用点。`, 4);
+    checkWin(game);
+  }
+}
+
 function checkAnomaly(game) {
   const { anomaly, distance } = nearestAnomaly(game.ship, game.galaxy);
   if (anomaly && distance < 70) {
@@ -200,6 +230,8 @@ export function stepGame(game, dt, input) {
   }
 
   checkAnomaly(game);
+  updateWhale(game, dt);
+  checkWhale(game);
 
   // Selection: nearest planet inside scan range.
   const { planet, distance } = nearestPlanet(game.ship, game.galaxy);
@@ -281,7 +313,19 @@ export function startApp() {
     const s = game.ship;
     $('hud-sol').textContent = `Sol ${game.sol}`;
     const scanned = game.galaxy.planets.filter((p) => p.scanned).length;
-    $('hud-chart').textContent = `星图 ${scanned}/8`;
+    // Constellation ribbon: 8 planet dots joined by a gold thread, surveyed
+    // ones filled — the chart's progress, readable in every screenshot.
+    const dots = game.galaxy.planets
+      .map((p, i) => {
+        const cx = 10 + i * 18;
+        const fill = p.scanned ? '#e8b84b' : 'none';
+        return `<circle cx="${cx}" cy="8" r="4.5" fill="${fill}" stroke="#e8b84b" stroke-width="1.2"/>`;
+      })
+      .join('');
+    $('hud-chart').innerHTML =
+      `<svg class="ribbon-whale" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 10 Q7 3 12 8 Q17 12 22 7 L20 5 Q15 9 11 6 Q7 3 3 8 Z" fill="#e8b84b"/><circle cx="18" cy="7" r="1.4" fill="#0b1220"/></svg>` +
+      `<svg class="ribbon-thread" viewBox="0 0 146 16" aria-hidden="true"><line x1="10" y1="8" x2="136" y2="8" stroke="#e8b84b" stroke-width="1.2" opacity="0.55"/>${dots}</svg>` +
+      `<span>星图 ${scanned}/8</span>`;
     $('hud-credits').textContent = `${s.credits} 信用点`;
     $('fuel-num').textContent = `${Math.round(s.fuel)} / ${s.fuelMax}`;
     $('fuel-bar').style.width = `${(s.fuel / s.fuelMax) * 100}%`;

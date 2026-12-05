@@ -37,10 +37,11 @@
 
       <div id="screen-title" class="overlay">
         <div class="panel">
+          <svg class="whale-mark" viewBox="0 0 120 44" aria-hidden="true"><path d="M8 28 Q28 6 60 16 Q92 24 112 14 L106 10 Q84 18 58 10 Q30 2 10 22 Z" fill="#e8b84b"/><circle cx="92" cy="15" r="2.4" fill="#0b1220"/><path d="M40 30 L52 42 M66 22 L60 8" stroke="#e8b84b" stroke-width="2" fill="none"/></svg>
           <p class="kicker">深空勘测 · STARLOG</p>
           <h1>星图手记</h1>
           <p class="lede">长庚星域有八颗星球，没有一张完整的星图。<br>你是鹞鹰号唯一的勘测员，带一本手记去把它们写下来。</p>
-          <p class="rules">开船去星球附近，按 E 扫描，按 F 登陆采集。<br>矿物卖给灯塔站换信用点，加油、修船、升级。<br>绘完 8 颗星球、写满 12 条手记，星图就完成了。<br>燃料耗尽会漂流，船体归零会解体，小行星带和太阳风暴都不长眼。</p>
+          <p class="rules">开船去星球附近，按 E 扫描，按 F 登陆采集。<br>矿物卖给灯塔站换信用点，加油、修船、升级。<br>绘完 8 颗星球、写满 12 条手记，星图就完成了。<br>一头金色的星座鲸在附近伴航——靠近它的眼睛，就能写下「星鲸目击」。<br>燃料耗尽会漂流，船体归零会解体，小行星带和太阳风暴都不长眼。</p>
           <button id="btn-start" type="button" class="primary">启程勘测</button>
           <button id="btn-help" type="button">怎么玩</button>
           <div id="help-box" class="hidden">
@@ -62,6 +63,7 @@
 
       <div id="screen-docked" class="overlay hidden">
         <div class="panel station">
+          <svg class="whale-mark small" viewBox="0 0 120 44" aria-hidden="true"><path d="M8 28 Q28 6 60 16 Q92 24 112 14 L106 10 Q84 18 58 10 Q30 2 10 22 Z" fill="#e8b84b"/><circle cx="92" cy="15" r="2.4" fill="#0b1220"/><path d="M40 30 L52 42 M66 22 L60 8" stroke="#e8b84b" stroke-width="2" fill="none"/></svg>
           <p class="kicker">BEACON · 灯塔站</p>
           <h1>灯塔站补给</h1>
           <ul class="station-rows">

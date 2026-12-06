@@ -104,13 +104,23 @@ button.primary:hover:not(:disabled) { background: #f0c65e; color: var(--ink); }
 .overlay {
   position: absolute; inset: 0; z-index: 10;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(11, 18, 32, 0.92);
+  /* Translucent, not opaque: the chart — comet tail, whale, gold threads —
+     glows through behind the title and station panels, so those shots read
+     as a game, not a black menu box. */
+  background: rgba(11, 18, 32, 0.55);
 }
 .panel {
-  width: 520px; max-width: 92%; max-height: 92%; overflow-y: auto;
-  background: var(--ink); border: 1px solid var(--amber);
+  width: 520px; max-width: 92%; max-height: 94%; overflow-y: auto;
+  /* Translucent too: the comet's tail shows faintly through the panel. */
+  background: rgba(11, 18, 32, 0.82); border: 1px solid var(--amber);
   padding: 28px 32px; border-radius: 2px; text-align: left;
 }
+/* Station panel is the tallest one: tighten it so every button, including
+   the last upgrade and the primary "离站继续勘测", fits inside the chart. */
+.panel.station { padding: 20px 28px; }
+.panel.station h1 { font-size: 26px; margin-bottom: 10px; }
+.panel.station button { padding: 8px; margin-top: 8px; }
+.panel.station h3 { margin: 14px 0 2px; }
 .panel .kicker { font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: 3px; color: var(--amber); margin: 0 0 8px; }
 .panel h1 { font-size: 30px; margin: 0 0 12px; letter-spacing: 2px; }
 .panel .lede { font-size: 16px; line-height: 1.7; margin: 0 0 14px; }

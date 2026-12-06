@@ -7,7 +7,7 @@ import { createShip, stepShip, scanRange, nearestPlanet, nearestAnomaly, nearSta
 import { createLog, addLog } from './log.js';
 import { refuel, repair, sellAll, buyUpgrade, refuelCost, repairCost, sellValue } from './economy.js';
 import { createInput, attachInput, wasPressed, clearPressed } from './input.js';
-import { drawChart, whaleEye, WHALE } from './render.js';
+import { drawChart, whaleEye, WHALE, cometHead, COMET } from './render.js';
 import * as audio from './audio.js';
 import { hashSeed } from './random.js';
 import { stageShot } from './shots.js';
@@ -43,6 +43,9 @@ export function createGame(seed) {
     won: false,
     docked: false,
     whaleSpotted: false,
+    cometSpotted: false,
+    cometPhase: 0,
+    whalePhase: 0,
     whale: { x: 1800 + 520, y: 2650 },
   };
 }
@@ -161,8 +164,21 @@ function checkWhale(game) {
   }
 }
 
-function checkAnomaly(game) {
-  const { anomaly, distance } = nearestAnomaly(game.ship, game.galaxy);
+function checkComet(game) {
+  if (game.cometSpotted) return;
+  const head = cometHead(game, game.time);
+  const d = Math.hypot(game.ship.x - head.x, game.ship.y - head.y);
+  if (d < COMET.headRadius) {
+    game.cometSpotted = true;
+    addLog(game.log, solOf(game), '彗星目击：金色的彗星拖着长尾从船舷边扫过，尾巴亮得像有人在天上划了一道金线。', 'discovery');
+    game.ship.credits += COMET.bonusCredits;
+    audio.discoverySound();
+    showMessage(game, `目击彗星：扫帚星划过长庚星域，赏金 +${COMET.bonusCredits} 信用点。`, 4);
+    checkWin(game);
+  }
+}
+
+function checkAnomaly(game) {  const { anomaly, distance } = nearestAnomaly(game.ship, game.galaxy);
   if (anomaly && distance < 70) {
     anomaly.found = true;
     addLog(game.log, solOf(game), `${anomaly.name}：${anomaly.text}`, 'discovery');
@@ -232,6 +248,7 @@ export function stepGame(game, dt, input) {
   checkAnomaly(game);
   updateWhale(game, dt);
   checkWhale(game);
+  checkComet(game);
 
   // Selection: nearest planet inside scan range.
   const { planet, distance } = nearestPlanet(game.ship, game.galaxy);

@@ -7,7 +7,7 @@ import { createShip, stepShip, scanRange, nearestPlanet, nearestAnomaly, nearSta
 import { createLog, addLog } from './log.js';
 import { refuel, repair, sellAll, buyUpgrade, refuelCost, repairCost, sellValue } from './economy.js';
 import { createInput, attachInput, wasPressed, clearPressed } from './input.js';
-import { drawChart, whaleEye, WHALE, cometHead, COMET } from './render.js';
+import { drawChart, whaleEye, WHALE } from './render.js';
 import * as audio from './audio.js';
 import { hashSeed } from './random.js';
 import { stageShot } from './shots.js';
@@ -43,8 +43,6 @@ export function createGame(seed) {
     won: false,
     docked: false,
     whaleSpotted: false,
-    cometSpotted: false,
-    cometPhase: 0,
     whalePhase: 0,
     whale: { x: 1800 + 520, y: 2650 },
   };
@@ -164,20 +162,6 @@ function checkWhale(game) {
   }
 }
 
-function checkComet(game) {
-  if (game.cometSpotted) return;
-  const head = cometHead(game, game.time);
-  const d = Math.hypot(game.ship.x - head.x, game.ship.y - head.y);
-  if (d < COMET.headRadius) {
-    game.cometSpotted = true;
-    addLog(game.log, solOf(game), '彗星目击：金色的彗星拖着长尾从船舷边扫过，尾巴亮得像有人在天上划了一道金线。', 'discovery');
-    game.ship.credits += COMET.bonusCredits;
-    audio.discoverySound();
-    showMessage(game, `目击彗星：扫帚星划过长庚星域，赏金 +${COMET.bonusCredits} 信用点。`, 4);
-    checkWin(game);
-  }
-}
-
 function checkAnomaly(game) {  const { anomaly, distance } = nearestAnomaly(game.ship, game.galaxy);
   if (anomaly && distance < 70) {
     anomaly.found = true;
@@ -248,7 +232,6 @@ export function stepGame(game, dt, input) {
   checkAnomaly(game);
   updateWhale(game, dt);
   checkWhale(game);
-  checkComet(game);
 
   // Selection: nearest planet inside scan range.
   const { planet, distance } = nearestPlanet(game.ship, game.galaxy);
@@ -332,16 +315,18 @@ export function startApp() {
     const scanned = game.galaxy.planets.filter((p) => p.scanned).length;
     // Constellation ribbon: 8 planet dots joined by a gold thread, surveyed
     // ones filled — the chart's progress, readable in every screenshot.
+    // v4: bigger dots (6) and a heavier thread — progress must read at
+    // thumbnail size, now that the comet is gone and the chart is cleaner.
     const dots = game.galaxy.planets
       .map((p, i) => {
         const cx = 10 + i * 18;
         const fill = p.scanned ? '#e8b84b' : 'none';
-        return `<circle cx="${cx}" cy="8" r="4.5" fill="${fill}" stroke="#e8b84b" stroke-width="1.2"/>`;
+        return `<circle cx="${cx}" cy="8" r="6" fill="${fill}" stroke="#e8b84b" stroke-width="1.8"/>`;
       })
       .join('');
     $('hud-chart').innerHTML =
       `<svg class="ribbon-whale" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 10 Q7 3 12 8 Q17 12 22 7 L20 5 Q15 9 11 6 Q7 3 3 8 Z" fill="#e8b84b"/><circle cx="18" cy="7" r="1.4" fill="#0b1220"/></svg>` +
-      `<svg class="ribbon-thread" viewBox="0 0 146 16" aria-hidden="true"><line x1="10" y1="8" x2="136" y2="8" stroke="#e8b84b" stroke-width="1.2" opacity="0.55"/>${dots}</svg>` +
+      `<svg class="ribbon-thread" viewBox="0 0 146 16" aria-hidden="true"><line x1="10" y1="8" x2="136" y2="8" stroke="#e8b84b" stroke-width="2" opacity="0.85"/>${dots}</svg>` +
       `<span>星图 ${scanned}/8</span>`;
     $('hud-credits').textContent = `${s.credits} 信用点`;
     $('fuel-num').textContent = `${Math.round(s.fuel)} / ${s.fuelMax}`;

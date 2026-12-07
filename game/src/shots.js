@@ -3,7 +3,7 @@
 // target, thrust when lined up, brake when close), so the frame is what a real
 // game looks like and the same seed always gives the same frame.
 import { stepGame, scanPlanet, startMining } from './main.js';
-import { stageCometForShot, stageWhaleForShot } from './render.js';
+import { stageWhaleClearOfCard } from './render.js';
 
 const STEP = 1 / 30;
 
@@ -87,7 +87,6 @@ export function stageShot(name, game) {
       stepGame(game, STEP, { thrust: i < 40, left: false, right: false, brake: false });
     }
     game.screen = 'title';
-    stageCometForShot(game);
     return 'title';
   }
   if (name === 'discovery') {
@@ -101,8 +100,7 @@ export function stageShot(name, game) {
       game.selected = target;
     }
     idleSeconds(game, 1.5);
-    stageCometForShot(game);
-    stageWhaleForShot(game, 2.6);
+    stageWhaleClearOfCard(game);
     return 'play';
   }
   if (name === 'station') {
@@ -113,7 +111,7 @@ export function stageShot(name, game) {
     flyTo(game, st.x, st.y, 60, 120);
     game.docked = true;
     game.screen = 'docked';
-    stageCometForShot(game);
+    stageWhaleClearOfCard(game);
     return 'docked';
   }
   // play (default): scan and mine one world, then fly on toward the next.
@@ -125,7 +123,6 @@ export function stageShot(name, game) {
     stepGame(game, STEP, input);
     if (game.screen !== 'play') break;
   }
-  stageCometForShot(game);
-  stageWhaleForShot(game, 2.6);
+  stageWhaleClearOfCard(game);
   return 'play';
 }

@@ -104,15 +104,16 @@ button.primary:hover:not(:disabled) { background: #f0c65e; color: var(--ink); }
 .overlay {
   position: absolute; inset: 0; z-index: 10;
   display: flex; align-items: center; justify-content: center;
-  /* Translucent, not opaque: the chart — comet tail, whale, gold threads —
-     glows through behind the title and station panels, so those shots read
-     as a game, not a black menu box. */
-  background: rgba(11, 18, 32, 0.55);
+  /* v4: opaque again (0.92). v3's glass (0.55) let the starfield bleed
+     through the title/station text and hurt readability at thumbnail size;
+     the chart behind a title panel is not the game, the panel is. */
+  background: rgba(11, 18, 32, 0.92);
 }
 .panel {
   width: 520px; max-width: 92%; max-height: 94%; overflow-y: auto;
-  /* Translucent too: the comet's tail shows faintly through the panel. */
-  background: rgba(11, 18, 32, 0.82); border: 1px solid var(--amber);
+  /* v4: solid again. v3's 0.82 let the planet card bleed through the
+     station panel's edge. */
+  background: var(--ink); border: 1px solid var(--amber);
   padding: 28px 32px; border-radius: 2px; text-align: left;
 }
 /* Station panel is the tallest one: tighten it so every button, including

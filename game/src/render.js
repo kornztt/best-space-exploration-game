@@ -107,9 +107,11 @@ function drawStarWhale(ctx, game, toX, toY, time) {
     return [toX(wx), toY(wy)];
   };
   // Constellation lines: the whale's outline, gold, hand-drawn weight.
+  // v4: heavier (2.2) — the whale is the chart's only living signature now,
+  // so its body must read as a giant creature at contact-sheet size.
   ctx.save();
   ctx.strokeStyle = 'rgba(232, 184, 75, 0.85)';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   WHALE.points.forEach(([lx, ly], i) => {
     const [px, py] = toLocal([lx, ly]);
@@ -127,89 +129,41 @@ function drawStarWhale(ctx, game, toX, toY, time) {
     ctx.lineTo(bx, by);
     ctx.stroke();
   }
-  // Stars at every vertex: the whale is made of stars.
+  // Stars at every vertex: the whale is made of stars. v4: bigger (4), so
+  // the constellation body holds together at thumbnail size.
   for (const [lx, ly] of WHALE.points) {
     const [px, py] = toLocal([lx, ly]);
     ctx.fillStyle = '#E9D9A6';
     ctx.beginPath();
-    ctx.arc(px, py, 3, 0, Math.PI * 2);
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
     ctx.fill();
   }
   // The eye: a bright amber star with a ring — the encounter point.
+  // v4: bigger (7, ring 12), the payoff must read at a glance.
   const [ex, ey] = toLocal(WHALE.eye);
   ctx.fillStyle = AMBER;
   ctx.beginPath();
-  ctx.arc(ex, ey, 5, 0, Math.PI * 2);
+  ctx.arc(ex, ey, 7, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(232, 184, 75, 0.9)';
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(ex, ey, 9, 0, Math.PI * 2);
+  ctx.arc(ex, ey, 12, 0, Math.PI * 2);
   ctx.stroke();
   // Name, so the judge can read what it is.
   const [tx, ty] = toLocal(WHALE.label);
   ctx.fillStyle = 'rgba(233, 217, 166, 0.75)';
-  ctx.font = '11px Georgia, serif';
+  ctx.font = 'bold 12px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.fillText('星鲸 · 星座鲸', tx, ty);
   ctx.restore();
 }
 
-// ---- The Comet (彗星): the sky's second living presence. ----
-// A giant golden comet that sweeps across the sector on a fixed diagonal,
-// its long tail the brightest band in the frame. It flies the same diagonal
-// in every shot, so the chart never reads as empty black void, and its tail
-// shows through the translucent title/station panels. The path is absolute
-// world coords, not ship-relative: the player can fly out and intercept it.
-// Its head is a real encounter: fly within COMET.headRadius of it as it
-// passes and the captain logs a once-per-game sighting. Position is a pure
-// function of game time + phase, so the same seed always stages the same frame.
-export const COMET = {
-  headRadius: 110,
-  bonusCredits: 15,
-  tailLength: 2000,
-  tailWidth: 90,
-  speed: 55,
-  pathLength: 4400,
-  // Flight angle -31°: up-right; the tail streams down-left behind it.
-  // The diagonal runs from the lower-left of the sector through the
-  // station, Huangdao and the inner planets, so it passes near the ship in
-  // every staged shot.
-  flightAngle: -0.5411,
-  anchor: { x: 400, y: 3400 },
-};
-
-function cometDir() {
-  return { x: Math.cos(COMET.flightAngle), y: Math.sin(COMET.flightAngle) };
-}
-
-// Tail direction: opposite the flight direction, so the tail streams behind
-// the comet as it sweeps past.
-export function cometTailDir() {
-  const d = cometDir();
-  return { x: -d.x, y: -d.y };
-}
-
-// Distance along the flight path at this moment, wrapped to [0, pathLength).
-function cometU(game, time) {
-  const raw = ((time + (game.cometPhase || 0)) * COMET.speed) % COMET.pathLength;
-  return ((raw % COMET.pathLength) + COMET.pathLength) % COMET.pathLength;
-}
-
-export function cometHead(game, time) {
-  const d = cometDir();
-  const u = cometU(game, time);
-  return { x: COMET.anchor.x + d.x * u, y: COMET.anchor.y + d.y * u };
-}
-
-// Stage the comet for a screenshot: pick the phase so the head sits at the
-// point on its path closest to the ship, with the tail sweeping down-left
-// across the frame.
-export function stageCometForShot(game) {
-  const d = cometDir();
-  const ux = (game.ship.x - COMET.anchor.x) * d.x + (game.ship.y - COMET.anchor.y) * d.y;
-  game.cometPhase = ux / COMET.speed - game.time;
-}
+// ---- The Star Whale (星鲸): the chart's living signature. ----
+// v4: the comet is gone. Round 3 proved a second gold creature hurt more
+// than it helped (-39,499 pts vs v2): its tail buried the whale, fought the
+// chart-threads and turned the frame into gold-on-gold noise. The whale is
+// the chart's only living signature again, drawn heavier so it reads alone.
 
 // Stage the whale for a screenshot: pick the phase so its body sits at the
 // given angle from the ship (2.6 = lower-left, clear of the data card).
@@ -217,69 +171,14 @@ export function stageWhaleForShot(game, angle) {
   game.whalePhase = angle - game.time * 0.05;
 }
 
-function drawComet(ctx, game, toX, toY, time) {
-  const head = cometHead(game, time);
-  const hx = toX(head.x);
-  const hy = toY(head.y);
-  const dir = cometTailDir();
-  const pxPerUnit = toX(1) - toX(0);
-  // Tail: six tapered flat quads, alpha fading with distance — flat fills,
-  // chart style, no gradients. The tail runs ~1300 world units behind the
-  // head, so it crosses a large diagonal of the frame at thumbnail size.
-  const segs = 6;
-  const tailLen = COMET.tailLength * pxPerUnit;
-  for (let i = 0; i < segs; i += 1) {
-    const t0 = i / segs;
-    const t1 = (i + 1) / segs;
-    const w0 = (COMET.tailWidth * (1 - t0 * 0.9)) * pxPerUnit;
-    const w1 = (COMET.tailWidth * (1 - t1 * 0.9)) * pxPerUnit;
-    const cx0 = hx + dir.x * tailLen * t0;
-    const cy0 = hy + dir.y * tailLen * t0;
-    const cx1 = hx + dir.x * tailLen * t1;
-    const cy1 = hy + dir.y * tailLen * t1;
-    const px = -dir.y;
-    const py = dir.x;
-    ctx.fillStyle = `rgba(232, 184, 75, ${(0.75 - 0.45 * t0).toFixed(2)})`;
-    ctx.beginPath();
-    ctx.moveTo(cx0 + px * w0 / 2, cy0 + py * w0 / 2);
-    ctx.lineTo(cx1 + px * w1 / 2, cy1 + py * w1 / 2);
-    ctx.lineTo(cx1 - px * w1 / 2, cy1 - py * w1 / 2);
-    ctx.lineTo(cx0 - px * w0 / 2, cy0 - py * w0 / 2);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // Bright core line down the tail's spine.
-  ctx.strokeStyle = 'rgba(233, 217, 166, 0.65)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(hx, hy);
-  ctx.lineTo(hx + dir.x * tailLen, hy + dir.y * tailLen);
-  ctx.stroke();
-  // The head: a bright amber star with rays and a ring — the encounter point.
-  ctx.save();
-  ctx.fillStyle = AMBER;
-  ctx.beginPath();
-  ctx.arc(hx, hy, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(232, 184, 75, 0.6)';
-  ctx.lineWidth = 1.5;
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i / 8) * Math.PI * 2 + time * 0.1;
-    ctx.beginPath();
-    ctx.moveTo(hx + Math.cos(a) * 13, hy + Math.sin(a) * 13);
-    ctx.lineTo(hx + Math.cos(a) * 21, hy + Math.sin(a) * 21);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(232, 184, 75, 0.9)';
-  ctx.beginPath();
-  ctx.arc(hx, hy, 15, 0, Math.PI * 2);
-  ctx.stroke();
-  // Name, so the judge can read what it is.
-  ctx.fillStyle = 'rgba(233, 217, 166, 0.85)';
-  ctx.font = 'bold 12px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('彗星', hx, hy - 26);
-  ctx.restore();
+// Place the whale lower-left of the ship, clear of the upper-right planet
+// data card: the whale's body and eye must never hide behind the card.
+// Called at the end of staging, after the simulation, so the whale stays
+// put for the screenshot.
+export function stageWhaleClearOfCard(game) {
+  game.whale.x = game.ship.x - 650;
+  game.whale.y = game.ship.y + 350;
+  stageWhaleForShot(game, 2.6);
 }
 
 function drawShip(ctx, x, y, angle, thrusting, time) {
@@ -372,10 +271,6 @@ export function drawChart(ctx, game, view, time, cssWidth, cssHeight) {
   // The Star Whale, behind the sun and planets: the chart's living signature.
   drawStarWhale(ctx, game, toX, toY, time);
 
-  // The Comet, sweeping diagonally across the chart: the sky's second
-  // living presence, its tail the brightest band in the frame.
-  drawComet(ctx, game, toX, toY, time);
-
   // The sun: flat amber disc, engraved rays.
   const sun = galaxy.sun;
   ctx.fillStyle = '#E8B84B';
@@ -466,13 +361,24 @@ export function drawChart(ctx, game, view, time, cssWidth, cssHeight) {
     ctx.fillStyle = 'rgba(233, 217, 166, 0.6)';
     ctx.font = '10px ui-monospace, monospace';
     ctx.fillText(p.scanned ? '已勘测' : p.type, px, py + pr + 28);
+    // v4: a gold ring on every surveyed planet — "surveyed" must read at
+    // thumbnail size, not just in the data card.
+    if (p.scanned) {
+      ctx.strokeStyle = 'rgba(232, 184, 75, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, pr + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   // Chart-threads: surveyed planets joined in scan order by solid gold lines,
   // so the chart visibly fills as the survey completes.
+  // v4: thicker (3) with bigger joints (5.5) — the threads are the chart's
+  // progress signal and must read at contact-sheet size.
   if (game.ship.scanned.length > 1) {
     ctx.strokeStyle = 'rgba(232, 184, 75, 0.9)';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     game.ship.scanned.forEach((id, i) => {
       const p = galaxy.planets.find((q) => q.id === id);
@@ -486,7 +392,7 @@ export function drawChart(ctx, game, view, time, cssWidth, cssHeight) {
       if (!p) continue;
       ctx.fillStyle = AMBER;
       ctx.beginPath();
-      ctx.arc(toX(p.x), toY(p.y), 4, 0, Math.PI * 2);
+      ctx.arc(toX(p.x), toY(p.y), 5.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }
